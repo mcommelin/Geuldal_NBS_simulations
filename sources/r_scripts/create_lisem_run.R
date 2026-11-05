@@ -587,6 +587,43 @@ create_lisem_run <- function(
           work_dir = subdir)
 
       }    
+      
+      # dwarsdammen - 30
+      if (n == 30) {
+        # find properties from table
+        prop <- nbs_prop %>%
+          filter(lu_nr == n)
+        
+        fh  <- filter(prop, property == "flowbarrier_height")$value 
+        # [m] give the standard height that flow barriers will have
+        
+        # create the flowbarriers.txt file
+        flowbarriers <- data.frame(
+          ID = c(1, 2, 3, 4, 6, 7, 8, 9),
+          N = c(0, 0, 0, 0, 0, fh, fh, fh),
+          E = c(0, 0, fh, 0, fh, 0, 0, fh),
+          S = c(fh, fh, fh, 0, 0, 0, 0, 0),
+          W = c(fh, 0, 0, fh, 0, fh, 0, 0)
+        )
+        
+        write.table(
+          flowbarriers,
+          paste0(subdir, "/flowbarriers.txt"), # confirm how to write to lisem run map
+          row.names = FALSE,
+          col.names = FALSE,
+          quote = FALSE
+        )
+        
+        # adjust pcraster script if this is a scenario of single nbs simulation
+        if(single_nbs == TRUE) single <- 1 else single = 0
+        
+        # add flood dams to dem with pcraster script
+        pcr_script(
+          script = paste0("cross_dams.mod ", " ", single),
+          script_dir = "sources/pcr_scripts",
+          work_dir = subdir)
+        
+      }   
     }
   
   # clean up  
