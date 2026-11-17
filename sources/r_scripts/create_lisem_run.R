@@ -18,7 +18,8 @@ make_runfile_lisem <- function(work_dir = NULL,
                                theta_cal = NULL,
                                cpu_cores = 0,
                                do_hpc = FALSE,
-                               urban_rain = TRUE
+                               urban_rain = TRUE,
+                               do_flowbarriers = FALSE
 ) 
 {
   
@@ -82,6 +83,14 @@ make_runfile_lisem <- function(work_dir = NULL,
   if (urban_rain == FALSE) {
   run_temp <- str_replace_all(run_temp, "Include storm drains=1",
                               paste0("Include storm drains=0"))
+  }
+  
+  # enable flow barriers on cell borders (also needs mitigation/conservation to be enabled)
+  if (do_flowbarriers == TRUE) {
+    run_temp <- str_replace_all(run_temp, "Include Mitigation/Conservation=0", 
+                                "Include Mitigation/Conservation=1")
+    run_temp <- str_replace_all(run_temp, "Include flow barriers=0", 
+                                "Include flow barriers=1")
   }
   
   # infiltration files
@@ -403,6 +412,10 @@ create_lisem_run <- function(
     }
   }
   
+  # set condition to enable flow barriers on cell borders to false by default.
+  # if NBS measure requiring flow barriers is included it will be switched to true later on.
+  do_flowbarriers <- FALSE
+  
   ### start running scripts
   # update the landuse map and DEM, to include the NBS
   if (NBS_num != 0) {
@@ -463,7 +476,7 @@ create_lisem_run <- function(
     
     # in case of multiple follow the correct order
     # filter the numbers from nums that need to be executed
-    measures <- c(19, 17, 20, 21, 29) # specific order of adding the measures
+    measures <- c(19, 17, 20, 21, 29, 30) # specific order of adding the measures
     nums <- measures[measures %in% nums]
     
     for (i in seq_along(nums)) {
@@ -581,6 +594,7 @@ create_lisem_run <- function(
         if(single_nbs == TRUE) single <- 1 else single = 0
         
         # add flood dams to dem with pcraster script
+        # creates four rasters with height values for flow barriers at N, E, S, W cell borders
         pcr_script(
           script = paste0("flood_dams.mod ", max_damheight, " ", single),
           script_dir = "sources/pcr_scripts",
@@ -589,37 +603,24 @@ create_lisem_run <- function(
       }    
       
       # dwarsdammen - 30
-      if (n == 30) {
-        # find properties from table
+     if (n == 30) {
+       
+       # set condition to true to enable flow barriers in runfile
+       do_flowbarriers <- TRUE
+       
+       # find properties from table
         prop <- nbs_prop %>%
           filter(lu_nr == n)
         
-        fh  <- filter(prop, property == "flowbarrier_height")$value 
+        flowbarrier_height  <- filter(prop, property == "flowbarrier_height")$value 
         # [m] give the standard height that flow barriers will have
-        
-        # create the flowbarriers.txt file
-        flowbarriers <- data.frame(
-          ID = c(1, 2, 3, 4, 6, 7, 8, 9),
-          N = c(0, 0, 0, 0, 0, fh, fh, fh),
-          E = c(0, 0, fh, 0, fh, 0, 0, fh),
-          S = c(fh, fh, fh, 0, 0, 0, 0, 0),
-          W = c(fh, 0, 0, fh, 0, fh, 0, 0)
-        )
-        
-        write.table(
-          flowbarriers,
-          paste0(subdir, "/flowbarriers.txt"), # confirm how to write to lisem run map
-          row.names = FALSE,
-          col.names = FALSE,
-          quote = FALSE
-        )
         
         # adjust pcraster script if this is a scenario of single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
         
         # add flood dams to dem with pcraster script
         pcr_script(
-          script = paste0("cross_dams.mod ", " ", single),
+          script = paste0("cross_dams.mod ", flowbarrier_height, " ", single),
           script_dir = "sources/pcr_scripts",
           work_dir = subdir)
         
@@ -753,7 +754,8 @@ create_lisem_run <- function(
           theta_cal = inith_cal,
           cpu_cores = cpu_cores,
           do_hpc = do_hpc,
-          urban_rain = urban_rain
+          urban_rain = urban_rain,
+          do_flowbarriers = do_flowbarriers
         )
       }
     } # end date specific loop
@@ -804,7 +806,8 @@ create_lisem_run <- function(
           run_type = run_type,
           cpu_cores = cpu_cores,
           do_hpc = do_hpc,
-          urban_rain = urban_rain
+          urban_rain = urban_rain,
+          do_flowbarriers = do_flowbarriers
         )
       }
     }
