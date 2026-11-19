@@ -35,10 +35,36 @@ load_NBS_files <- function(folder_path){
 }
 
 
-# function to rasterize shapefiles of NBS measures
-rasterize_NBS_measures <- function(vectors, mask, dem, 
+#' Rasterize NBS measures
+#' 
+#' @description
+#' This function rasterizes a list of vectors each containing the locations of one
+#' specific NBS. The different vectors are combined to one input raster for the 
+#' R workflow to prepare NBS simulation scenarios for OpenLISEM.
+#' 
+#' @param vectors name of a list with vectors loaded with the function load_NBS_files()
+#' @param resolution default = 5m, select the resolution you want to prepare the input on. 
+#' The function searches for a mask and dem in the folder
+#' ./LISEM_data/Geul_[resolution]m/maps
+#' @param swale_spacing 
+#' @param graft_spacing 
+#'
+#' @returns
+#' @export
+#'
+#' @examples
+rasterize_NBS_measures <- function(vectors = NULL,
+                                   resolution = 5, 
                                    swale_spacing = NULL,
-                                   graft_spacing = NULL){
+                                   graft_spacing = NULL,
+                                   scen_num = NULL,
+                                   scen_name = NULL){
+  
+  # set the path based on choosen resolution
+  path <- paste0("LISEM_data/Geul_", resolution, "m/maps/")
+  # load the mask and dem
+  mask <- rast(paste0(path, "mask.map"))
+  dem <- rast(paste0(path, "dem.map"))
   
   # for each vector in list, rasterize and add to new list containing the rasters.
   rasters <- lapply(seq_along(vectors), function(i){
@@ -100,7 +126,10 @@ rasterize_NBS_measures <- function(vectors, mask, dem,
   # clip the combined raster to the mask
   combined_clipped <- mask(combined, mask)
   
-  return(combined_clipped)
+  # save the final raster
+  writeRaster(combined_clipped, paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, ".tif"))
+  
+  # add a graften specific map if they exist in the scenario.
 }
 
 # 2. preprosessing scripts -----------------------------------------------------
@@ -109,14 +138,7 @@ rasterize_NBS_measures <- function(vectors, mask, dem,
 
 
 # 3. make raster of scenario ---------------------------------------------------
-# load 5m mask of Geul catchment
-# example path: "E:/GitHub/Geuldal_NBS_simulations/spatial_data/mask_5m.map"
-mask <- rast("spatial_data/mask_5m.map") # point to wherever 5m mask layer is stored
-mask[mask == 1] <- 0
 
-# also load the dem, needed for preprocessing of some line element NBS.
-# run LISEM data preparation functions on 5m first!
-dem <- rast("LISEM_data/Geul_5m/maps/dem.map")
 
 # function to load NBS shapefiles and add to list sorted by priority
 #example path: "E:/Work/WUR/LandEX/GIS/Pesakerdal_Snelweg_2"
