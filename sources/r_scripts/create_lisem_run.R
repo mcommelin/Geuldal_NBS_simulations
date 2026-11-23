@@ -612,15 +612,18 @@ create_lisem_run <- function(
         prop <- nbs_prop %>%
           filter(lu_nr == n)
         
-        flowbarrier_height  <- filter(prop, property == "flowbarrier_height")$value 
-        # [m] give the standard height that flow barriers will have
+        flowbarrier_maxheight  <- filter(prop, property == "crossdam_maxheight")$value 
+        # [m] give the maximum height that flow barriers will have
+        
+        flowbarrier_minheight  <- filter(prop, property == "crossdam_minheight")$value 
+        # [m] give the minimum height that flow barriers will have
         
         # adjust pcraster script if this is a scenario of single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
         
         # add flood dams to dem with pcraster script
         pcr_script(
-          script = paste0("cross_dams.mod ", flowbarrier_height, " ", single),
+          script = paste0("cross_dams.mod ", flowbarrier_maxheight, " ", flowbarrier_minheight, " ", single),
           script_dir = "sources/pcr_scripts",
           work_dir = subdir)
         

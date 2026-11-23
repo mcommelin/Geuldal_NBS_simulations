@@ -8,19 +8,18 @@
 binding
 
 # load maps
-landuse = landuse_NBS30_test.map;
+landuse = landuse.map;
 lddir = ldd.map;
 dem = dem.map;
 
 # height of the flow barrier
-#barrier_height = ${1};
-barrier_height = 0.5;
+barrier_height = ${1};
 
 # barriers lower than this (m) are not drawn
-min_height = 0.1; # include as input parameter?
+min_height = ${2}; 
 
 # single nbs (1) or scenario with multiple measures (0)? 
-#single = ${2};
+single = ${3};
 
 initial
 
@@ -29,7 +28,7 @@ area = dem * 0 + 1;
 # This function currently does nothing, as there is no single measure Stroming map
 # for this specific NBS. As such, measure_num will always be 30, this function is only
 # included incase a single measure map is made and to be consistent with the rest of the workflow.  
-#measure_num = if(single eq 1, 30, 30);
+measure_num = if(single eq 1, 30, 30);
 
 # Identify cells with NBS_ID for cross dams (NBS_ID = 30).
 # Assign separate IDs to each line of cells to separate the different dams. 1 clump = 1 seperate barrier.
