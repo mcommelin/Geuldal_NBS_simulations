@@ -9,7 +9,7 @@
 
 binding
 
-# load some mape
+# load some maps
 dem = dem_base.map;
 terrace = nbs.map; #map with:
 				# 1 = field with terraces
@@ -49,7 +49,7 @@ channels =cover(channels, 0);
 # adapt nbs.map for other measures in case of multiple nbs scenario
 report nbs_lu.map = if(terrace > 1000, terrace - 1000, terrace);
 
-# in case of single = 0, do soem map adjustments so that the terrace map
+# in case of single = 0, do some map adjustments so that the terrace map
 # is the same as described in the binding section 
 ter_adj = if(terrace eq 19, 10000, terrace);
 ter_adj = if(ter_adj < 1000, 0, ter_adj);

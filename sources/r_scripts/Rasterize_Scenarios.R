@@ -46,13 +46,16 @@ load_NBS_files <- function(folder_path){
 #' @param resolution default = 5m, select the resolution you want to prepare the input on. 
 #' The function searches for a mask and dem in the folder
 #' ./LISEM_data/Geul_[resolution]m/maps
-#' @param swale_spacing 
-#' @param graft_spacing 
+#' @param swale_spacing swales are placed within polygons with a specific vertical spacing in meters
+#' @param graft_spacing graften are placed within polygons with a specific vertical spacing in meters
+#' @param scen_num the scenario number to assign to this scenario - should be unique in ./spatial_data/NBS_maps/scenarios and >100
+#' @param scen_name give a descriptive name for the scenario, will be used in LISEM simulation folders.
 #'
-#' @returns
-#' @export
+#' @export this function will store the resulting scenario map(s) in the spatial_data folder.
 #'
-#' @examples
+#' @examples ...
+
+
 rasterize_NBS_measures <- function(vectors = NULL,
                                    resolution = 5, 
                                    swale_spacing = NULL,
@@ -89,6 +92,9 @@ rasterize_NBS_measures <- function(vectors = NULL,
       spacing <- swale_spacing
     } else {
       spacing <- graft_spacing
+      # save the raster as additional map for the workflow
+      writeRaster(rasters[[i]], paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, "_terrace.tif"))
+      
     }
     
   dem_nbs <- terra::resample(dem, rasters[[i]])
@@ -129,15 +135,11 @@ rasterize_NBS_measures <- function(vectors = NULL,
   # save the final raster
   writeRaster(combined_clipped, paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, ".tif"))
   
-  # add a graften specific map if they exist in the scenario.
+  
 }
 
-# 2. preprosessing scripts -----------------------------------------------------
 
-# swales and graften need to be filled in on the polygons assigned.
-
-
-# 3. make raster of scenario ---------------------------------------------------
+# 2. make raster of scenario ---------------------------------------------------
 
 
 # function to load NBS shapefiles and add to list sorted by priority
@@ -146,19 +148,14 @@ folder_path <- "data/data_landex/Bocholtz_Middenweg_2/"
 
 # run the functions to make everything
 vectorlist <- load_NBS_files(folder_path)
-final_raster <- rasterize_NBS_measures(vectorlist, mask, dem,
+final_raster <- rasterize_NBS_measures(vectors = vectorlist,
+                                       resolution = 5,
+                                       scen_num = 141,
+                                       scen_name = "test",
                                        swale_spacing = 5,
                                        graft_spacing = 10)
 
 # store final maps directly in the correct ./spatial_data_folder
 # alternative path: "E:/Work/WUR/LandEX/GIS/Rasters/Pesakerdal_Snelweg_2.tif"
-# set some properties:
-
-scen_num <- 141 # [>100] choose a scenario number which does not yet exist in the 
-                #folder ./spatial_data/NBS_maps/scenarios
-scen_name <- "test" # give a name that cover sthe content - will be used to 
-                    # give names to the LISEM simulation folders
 
 # TODO can we combine small scale maps (e.g groeneweg 1 from pesaken en Bocholtz) into 1?
-
-writeRaster(final_raster, paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, ".tif"))

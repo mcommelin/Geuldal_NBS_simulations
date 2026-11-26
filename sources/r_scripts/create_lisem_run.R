@@ -481,7 +481,7 @@ create_lisem_run <- function(
         # adjust pcraster script if this is a scenario of single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
         
-        # point of the ditch
+        # run script to make swales in the dem
         pcr_script(
           script = paste0("swales.mod ", swale_depth, " ", swale_width, " ", single),
           script_dir = "sources/pcr_scripts",
@@ -491,8 +491,9 @@ create_lisem_run <- function(
       
       # terraces / graften - 19
       if (n == 19) {
-        # adjust pcraster script if this is a scenario of single nbs simulation
+        # adjust pcraster script if this is a scenario or single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
+        
 
         # find properties from table
         prop <- nbs_prop %>%
@@ -560,7 +561,7 @@ create_lisem_run <- function(
         # adjust pcraster script if this is a scenario of single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
         
-        # point of the ditch
+        # run script to make ponds in dem
         pcr_script(
           script = paste0("retentionponds.mod ", pond_volume, " ", single),
           script_dir = "sources/pcr_scripts",
