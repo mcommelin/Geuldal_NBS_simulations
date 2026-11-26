@@ -221,8 +221,8 @@ file.copy(list.files("./spatial_data/prepared/rain", full.names = T),
 #' @param scen_num The number of the scenario which should be loaded. > 100 This
 #' number should correspond with the numbers of the map names for this scenario
 #' in ./spatial_data/NBS_maps/scenarios/
-#' @param lu_classes  Either 'def' or 'wrl' . For the scenario maps we allow two d
-#' ifferent land use classifications:
+#' @param lu_classes  Either 'def' or 'wrl' . For the scenario maps we allow two 
+#' different land use classifications:
 # 'def' = default, the classification as used in this workflow
 # 'wrl' = the classification as used in the WRL project, this does not fully 
 #         align any more so we adjust it here.
@@ -260,8 +260,8 @@ load_scenario_maps <- function(scen_num = NULL,
     # check if graften are part of the scenario set boolean
   if (length(scen_map) > 1) {
     incl_graften <- 1
-    graften_map <- scen_map[grepl("graften", scen_map)]
-    scen_map <- scen_map[!grepl("graften", scen_map)]
+    graften_map <- scen_map[grepl("graften|terrace", scen_map)]
+    scen_map <- scen_map[!grepl("graften|terrace", scen_map)]
     
     # save the graften map as pcraster
     map <- rast(paste0(dir_in, graften_map))
