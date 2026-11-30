@@ -295,6 +295,8 @@ load_scenario_maps <- function(scen_num = NULL,
   if (lu_classes == "wrl") {
     lu_transform <- 1
   }
+  
+  # TODO what happens when a lu number is in the map with def, but not in the lu table? - BUG
     # always make the lu table, to prevent errors by PCRaster
     lu_table <-  read_csv("sources/setup/tables/transform_wrl_lu_classes.csv") %>%
       mutate(lu_nr = if_else(is.na(lu_nr), -99.9, lu_nr)) %>%
@@ -317,7 +319,7 @@ load_scenario_maps <- function(scen_num = NULL,
              script_dir = "sources/pcr_scripts/",
              work_dir = res_dir)
 
-  # rename the scen.map, to the correct name! and cleanup
+  # rename the scen.map to the correct name! and cleanup
   file.rename(paste0(res_dir, "scen_prep.map"), paste0(res_dir, scen_name, ".map"))
   file.remove(paste0(res_dir, "scen.map"))
   file.remove(paste0(res_dir, "lu_classes.tbl"))
