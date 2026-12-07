@@ -8,9 +8,13 @@
 binding
 
 # load maps
-landuse = landuse.map;
+landuse = landuse_NBS30_test.map;
 lddir = ldd.map;
 dem = dem.map;
+chandepth = chandepth.map;  # depth of channels
+chanman = chanman.map;     # Manning n of channels
+chanmask = chanmask.map;    # location of channels
+chanculvert = chanculvert.map;
 
 # height of the flow barrier
 barrier_height = ${1};
@@ -20,6 +24,9 @@ min_height = ${2};
 
 # single nbs (1) or scenario with multiple measures (0)? 
 single = ${3};
+
+culvert_depth = 0.15;
+culvert_man   = 0.9;
 
 initial
 
@@ -91,3 +98,18 @@ report flowbarn.map = if(defined(dem) then cover(if(draw_N then height), 0));
 report flowbars.map = if(defined(dem) then cover(if(draw_S then height), 0));
 report flowbare.map = if(defined(dem) then cover(if(draw_E then height), 0));
 report flowbarw.map = if(defined(dem) then cover(if(draw_W then height), 0));
+
+# place culverts on every cell where a cross dam covers a channel cell
+new_culverts = cover((landuse == 30) and (scalar(chanmask) gt 0), boolean(0));
+
+# write these cells as culvert with value 2 in culvert map
+report chanculvert.map = if(new_culverts, scalar(2), chanculvert);
+
+# find cells upstream of new culverts if these cells are also part of the channel then
+# adjust their depth and manning n.
+upstream_newculverts = cover(downstream(lddir, scalar(new_culverts)), 0) gt 0;
+upstream_newculverts = upstream_newculverts and (scalar(chanmask) gt 0) and not new_culverts;
+
+# change only the upstream channel cells, all other cells keep their value
+report chandepth.map = if(upstream_newculverts, culvert_depth, chandepth);
+report chanman.map   = if(upstream_newculverts, culvert_man, chanman);
