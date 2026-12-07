@@ -5,3 +5,5 @@ lu_nr, property, value
 19, desired_slope,8
 21, pond_volume,150
 29,max_damheight,1.5
+30,crossdam_maxheight,1.5
+30,crossdam_minheight,0.1
