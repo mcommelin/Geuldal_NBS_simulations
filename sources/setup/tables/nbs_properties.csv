@@ -1,6 +1,9 @@
 lu_nr, property, value
-17, swale_width, 5.0
-17, swale_depth, 0.8
-19, terrace_spacing, 5.0
-19, desired_slope, 8.0
-21, pond_volume, 150
+17, swale_width,5
+17, swale_depth,0.8
+19, terrace_spacing,5
+19, desired_slope,8
+21, pond_volume,150
+29,max_damheight,1.5
+30,crossdam_maxheight,1.5
+30,crossdam_minheight,0.1

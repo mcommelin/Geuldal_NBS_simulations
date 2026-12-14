@@ -150,7 +150,7 @@ for (i in seq_along(points_id)) {
 }
 
 # you can also run for one specific subcatchment e.g.
-base_maps_subcatchment(cell_size = 20, sub_catch_number = 1, run_type = "cal", calc_ldd = F)
+base_maps_subcatchment(cell_size = 10, sub_catch_number = 1, run_type = "cal", calc_ldd = T)
 
 # this databases can be used to create a LISEM run. Choices in settings or
 # calibration values can be set after this stage.
@@ -199,7 +199,7 @@ for (i in seq_along(points_id)) {
 }
 
 # you can also run for one specific subcatchment e.g.
-create_lisem_run(resolution = 10, catch_num = 4, swatre_file = swatre_file, run_type = "cal", do_runfile = F)
+create_lisem_run(resolution = 10, catch_num = 1, swatre_file = swatre_file, run_type = "cal", do_runfile = T, inith_cal = 0.65)
 
 ## 2.5 Calibration settings and figures ----------------------------------------
 
@@ -339,7 +339,8 @@ for (i in seq_along(points_id)) {
       do_runfile = T,
       NBS_num = nbs_ids[k], # number corresponding to NBS in landuse table 0 = base simulation
       cpu_cores = ncpu, # number of cpu cores used by lisem (defaults to 50%)
-      urban_rain = FALSE
+      urban_rain = FALSE,
+      con_type = "landex1"
     )
   }
 }
@@ -413,8 +414,9 @@ create_lisem_run(
   catch_num = 52,
   swatre_file = swatre_nbs_file,
   run_type = "base",
+  con_type = "landex1",
   do_runfile = T,
-  NBS_num = 101,
+  NBS_num = 122,
   cpu_cores = 8
 )
 

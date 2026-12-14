@@ -18,7 +18,8 @@ make_runfile_lisem <- function(work_dir = NULL,
                                theta_cal = NULL,
                                cpu_cores = 0,
                                do_hpc = FALSE,
-                               urban_rain = TRUE
+                               urban_rain = TRUE,
+                               do_flowbarriers = FALSE
 ) 
 {
   
@@ -57,7 +58,13 @@ make_runfile_lisem <- function(work_dir = NULL,
   if (run_type == "cal") {
     rain_file <- paste0("rain_5min_", evdate, ".txt")
   } else {
-    rain_file <- paste0("rain_",evdate, ".txt")
+    #special case for wrl1
+    if (str_detect(evdate, "wrl1")) {
+        rain_file <- paste0("rain_",evdate, ".txt")
+    } else {
+      rain_name <- str_remove(evdate, "_ih.*$")
+      rain_file <- paste0("rain_", rain_name, ".txt")
+    }
     # set ID map to 1 zone
     #run_temp <- str_replace_all(run_temp, "ID=ID.map",
      #                           paste0("ID=one.map"))  # moved to create_lisem_run() adjust ID.map based on several settings
@@ -78,6 +85,14 @@ make_runfile_lisem <- function(work_dir = NULL,
                               paste0("Include storm drains=0"))
   }
   
+  # enable flow barriers on cell borders (also needs mitigation/conservation to be enabled)
+  if (do_flowbarriers == TRUE) {
+    run_temp <- str_replace_all(run_temp, "Include Mitigation/Conservation=0", 
+                                "Include Mitigation/Conservation=1")
+    run_temp <- str_replace_all(run_temp, "Include flow barriers=0", 
+                                "Include flow barriers=1")
+  }
+  
   # infiltration files
   run_temp <- str_replace(run_temp, "<<swatre_inp>>",
                           paste0(proj_wd, "/", inp_file))
@@ -90,7 +105,7 @@ make_runfile_lisem <- function(work_dir = NULL,
   if (run_type == "cal") {
     if (theta_cal > 90) {
       # use precalculated initial head values, heterogeneous over the catchment
-      # can stille be calibrated with an homogeneous factor.
+      # can still be calibrated with an homogeneous factor.
       # set correct inithead for event
       ih_ev <- str_remove(runname, "^\\d\\d")
       
@@ -108,13 +123,21 @@ make_runfile_lisem <- function(work_dir = NULL,
     }
   } else {
     # run with standard rain
-    
-    # in the standard runs we use a homogeneous inithead:
-    # -50 = wet and -100 = dry
     run_temp <- str_replace_all(run_temp, "<<ih>>", 
                                 paste0("ih"))
+    #special case for wrl1
+    if (str_detect(evdate, "wrl1")) {
+    # in the standard runs we use a homogeneous inithead:
+    # -50 = wet and -100 = dry
+
     #set homogeneous init head
     inihead <- ifelse(str_detect(evdate, "wet"), -50, -100)
+    } else {
+      # find inithead from the evdate
+      inihead <- paste0("-", str_extract(evdate, "\\d*$"))
+    }
+    
+    
     
     run_temp <- str_replace_all(run_temp, "Use one matrix potential=0", 
                                 paste0("Use one matrix potential=1"))
@@ -216,6 +239,10 @@ make_runfile_lisem <- function(work_dir = NULL,
 #' When you want to use the precalculated initial head instead of a homogeneous value,
 #' Add 100 to the calibration factor, so 100 + 1.05 = 101.05. The code will adjust this back.
 #' Also make sure that the precalculated values are available as maps in ./spatial_data
+#' @param con_type default = wrl1. When run_type == base different conditions in terms of 
+#' rainfall events and initial heads can be simulated. The rainfall files must be manually
+#' prepared and the correct conditions must be added to:
+#' './sources/setup/tables/condition_settings.csv' see manual.pdf for explanation 
 #' @param urban_rain default = TRUE. For special cases, simulations without precipitation
 #' on urban areas can be activated use urban_rain = FALSE to exclude rain from urban areas
 #' This will also switch of the storm drain which are simulated below the streets in 
@@ -235,6 +262,7 @@ create_lisem_run <- function(
     do_hpc = FALSE,
     dir_name = "",
     inith_cal = NULL,
+    con_type = "wrl1",
     urban_rain = TRUE) 
 {
   
@@ -384,6 +412,10 @@ create_lisem_run <- function(
     }
   }
   
+  # set condition to enable flow barriers on cell borders to false by default.
+  # if NBS measure requiring flow barriers is included it will be switched to true later on.
+  do_flowbarriers <- FALSE
+  
   ### start running scripts
   # update the landuse map and DEM, to include the NBS
   if (NBS_num != 0) {
@@ -444,7 +476,7 @@ create_lisem_run <- function(
     
     # in case of multiple follow the correct order
     # filter the numbers from nums that need to be executed
-    measures <- c(19, 17, 20, 21) # specific order of adding the measures
+    measures <- c(19, 17, 20, 21, 29, 30) # specific order of adding the measures
     nums <- measures[measures %in% nums]
     
     for (i in seq_along(nums)) {
@@ -462,7 +494,7 @@ create_lisem_run <- function(
         # adjust pcraster script if this is a scenario of single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
         
-        # point of the ditch
+        # run script to make swales in the dem
         pcr_script(
           script = paste0("swales.mod ", swale_depth, " ", swale_width, " ", single),
           script_dir = "sources/pcr_scripts",
@@ -472,8 +504,9 @@ create_lisem_run <- function(
       
       # terraces / graften - 19
       if (n == 19) {
-        # adjust pcraster script if this is a scenario of single nbs simulation
+        # adjust pcraster script if this is a scenario or single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
+        
 
         # find properties from table
         prop <- nbs_prop %>%
@@ -541,7 +574,7 @@ create_lisem_run <- function(
         # adjust pcraster script if this is a scenario of single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
         
-        # point of the ditch
+        # run script to make ponds in dem
         pcr_script(
           script = paste0("retentionponds.mod ", pond_volume, " ", single),
           script_dir = "sources/pcr_scripts",
@@ -549,6 +582,53 @@ create_lisem_run <- function(
         
       }    
       
+      # Tijdelijke overstromingsgebieden - 29
+      if (n == 29) {
+        # find properties from table
+        prop <- nbs_prop %>%
+          filter(lu_nr == n)
+        
+        max_damheight  <- filter(prop, property == "max_damheight")$value 
+        # [m] give the max height of dams compared to original dem elevation
+        
+        # adjust pcraster script if this is a scenario of single nbs simulation
+        if(single_nbs == TRUE) single <- 1 else single = 0
+        
+        # add flood dams to dem with pcraster script
+        # creates four rasters with height values for flow barriers at N, E, S, W cell borders
+        pcr_script(
+          script = paste0("flood_dams.mod ", max_damheight, " ", single),
+          script_dir = "sources/pcr_scripts",
+          work_dir = subdir)
+
+      }    
+      
+      # dwarsdammen - 30
+     if (n == 30) {
+       
+       # set condition to true to enable flow barriers in runfile
+       do_flowbarriers <- TRUE
+       
+       # find properties from table
+        prop <- nbs_prop %>%
+          filter(lu_nr == n)
+        
+        flowbarrier_maxheight  <- filter(prop, property == "crossdam_maxheight")$value 
+        # [m] give the maximum height that flow barriers will have
+        
+        flowbarrier_minheight  <- filter(prop, property == "crossdam_minheight")$value 
+        # [m] give the minimum height that flow barriers will have
+        
+        # adjust pcraster script if this is a scenario of single nbs simulation
+        if(single_nbs == TRUE) single <- 1 else single = 0
+        
+        # add flood dams to dem with pcraster script
+        pcr_script(
+          script = paste0("cross_dams.mod ", flowbarrier_maxheight, " ", flowbarrier_minheight, " ", single),
+          script_dir = "sources/pcr_scripts",
+          work_dir = subdir)
+        
+      }   
     }
   
   # clean up  
@@ -678,7 +758,8 @@ create_lisem_run <- function(
           theta_cal = inith_cal,
           cpu_cores = cpu_cores,
           do_hpc = do_hpc,
-          urban_rain = urban_rain
+          urban_rain = urban_rain,
+          do_flowbarriers = do_flowbarriers
         )
       }
     } # end date specific loop
@@ -686,13 +767,25 @@ create_lisem_run <- function(
   
   if (run_type == "base") {
     if (do_runfile == TRUE) {
-      # loop over standard events in stead of dates
-      rains <- c("T10", "T25", "T100", "T500")
-      initheads <- c("wet", "dry")
-      standard_ev <- expand_grid(rains, initheads) %>%
-        mutate(ev = paste0(rains, "_", initheads))
-      standard_ev <- standard_ev$ev
+      # load the condition settings
+      cons <- read_csv("sources/setup/tables/conditions_settings.csv") |> 
+        filter(con == con_type) |> 
+        pivot_wider(names_from = "var", values_from = "val", values_fn = list)
       
+      if (nrow(cons) == 0) {stop("condition type not present in conditions_settings.csv\n check manual.pdf for more info")}
+      
+      # loop over standard events in stead of dates
+      
+      #special case for wrl1 for backward compatibility
+      rains <- unlist(cons$rain)
+      initheads <- unlist(cons$inith)
+      if (con_type == "wrl1") {
+        initheads <- c("wet", "dry")
+      }
+      standard_ev <- expand_grid(rains, initheads) %>%
+        mutate(ev = paste0(con_type, "_", rains, "_", initheads))
+      standard_ev <- standard_ev$ev
+
       #make an additional results directory for each standard event
       dirs <- paste0("res_", standard_ev)
       for (dir in dirs) {
@@ -717,7 +810,8 @@ create_lisem_run <- function(
           run_type = run_type,
           cpu_cores = cpu_cores,
           do_hpc = do_hpc,
-          urban_rain = urban_rain
+          urban_rain = urban_rain,
+          do_flowbarriers = do_flowbarriers
         )
       }
     }

@@ -221,8 +221,8 @@ file.copy(list.files("./spatial_data/prepared/rain", full.names = T),
 #' @param scen_num The number of the scenario which should be loaded. > 100 This
 #' number should correspond with the numbers of the map names for this scenario
 #' in ./spatial_data/NBS_maps/scenarios/
-#' @param lu_classes  Either 'def' or 'wrl' . For the scenario maps we allow two d
-#' ifferent land use classifications:
+#' @param lu_classes  Either 'def' or 'wrl' . For the scenario maps we allow two 
+#' different land use classifications:
 # 'def' = default, the classification as used in this workflow
 # 'wrl' = the classification as used in the WRL project, this does not fully 
 #         align any more so we adjust it here.
@@ -260,8 +260,8 @@ load_scenario_maps <- function(scen_num = NULL,
     # check if graften are part of the scenario set boolean
   if (length(scen_map) > 1) {
     incl_graften <- 1
-    graften_map <- scen_map[grepl("graften", scen_map)]
-    scen_map <- scen_map[!grepl("graften", scen_map)]
+    graften_map <- scen_map[grepl("graften|terrace", scen_map)]
+    scen_map <- scen_map[!grepl("graften|terrace", scen_map)]
     
     # save the graften map as pcraster
     map <- rast(paste0(dir_in, graften_map))
@@ -295,6 +295,8 @@ load_scenario_maps <- function(scen_num = NULL,
   if (lu_classes == "wrl") {
     lu_transform <- 1
   }
+  
+  # TODO what happens when a lu number is in the map with def, but not in the lu table? - BUG
     # always make the lu table, to prevent errors by PCRaster
     lu_table <-  read_csv("sources/setup/tables/transform_wrl_lu_classes.csv") %>%
       mutate(lu_nr = if_else(is.na(lu_nr), -99.9, lu_nr)) %>%
@@ -317,7 +319,7 @@ load_scenario_maps <- function(scen_num = NULL,
              script_dir = "sources/pcr_scripts/",
              work_dir = res_dir)
 
-  # rename the scen.map, to the correct name! and cleanup
+  # rename the scen.map to the correct name! and cleanup
   file.rename(paste0(res_dir, "scen_prep.map"), paste0(res_dir, scen_name, ".map"))
   file.remove(paste0(res_dir, "scen.map"))
   file.remove(paste0(res_dir, "lu_classes.tbl"))
