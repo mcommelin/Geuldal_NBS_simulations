@@ -34,6 +34,73 @@ load_NBS_files <- function(folder_path){
   vectors <- vectors[order(priority, decreasing = TRUE)]
 }
 
+# function to draw checkdams perpendicular to the flow direction.
+# 
+draw_checkdams <- function(dem, zones, min_flowacc = 500, spacing = 5, max_damwidth = 30){
+  # calculate flow direction
+  flowdir <- terrain(dem, "flowdir")
+  # calculate flow accumulation
+  flowacc <- flowAccumulation(flowdir)
+  # create raster of areas where checkdams should be applied
+  checkdam_zones <- rasterize(zones, dem, field = 1, background = NA)
+  # identify channel cells in checkdam zones where flow accumulation is equal or larger than min_acc
+  channels <- ifel(flowacc >= min_flowacc & !is.na(checkdam_zones), 1, NA)
+  # identify connected groups of channel cells as seperate patches
+  channel_patches <- patches(channels, directions = 8)
+  # find all raster cells that have been identified as channel
+  channel_cells <- which(!is.na(values(channels)))
+  
+  # create dataframe of all channel cells including information on elevation, flow direction, 
+  # accumulation, and to which patch the cell belongs.
+  df <- data.frame(xyFromCell(dem, channel_cells),
+                   elevation  = dem[channel_cells][[1]],
+                   flowacc   = flowacc[channel_cells][[1]],
+                   flowdir    = flowdir[channel_cells][[1]],
+                   patch = channel_patches[channel_cells][[1]])
+  
+  # divide into elevation bands by grouping cells by elevation in intervals equal to the given vertical spacing
+  df$band <- floor(df$elevation / spacing)
+  # sort dataframe from highest to lowest flow accumulation
+  df <- df[order(-df$flowacc), ]
+  # select one cell for each combination of channel patch number and elevation band.
+  # highest flow accumulation in each band will be chosen because the dataframe was sorted according to flow accumulation.
+  df <- df[!duplicated(df[, c("patch", "band")]), ]
+  
+  flowdir_codes <- c(1, 2, 4, 8, 16, 32, 64, 128)
+  dx    <- c(1, 1, 0, -1, -1, -1, 0, 1)
+  dy    <- c(0, -1, -1, -1, 0, 1, 1, 1)
+  # match each cells flow direction to corresponding direction code
+  m <- match(df$flowdir, flowdir_codes)
+  # remove cells with invalid flow direction codes
+  df <- df[!is.na(m), ]; m <- m[!is.na(m)]
+  # for a flow direction represented by vector v = (dx,dy), calculate a
+  # perpindicular vector using p = (-dy,dx)
+  len <- sqrt(dx[m]^2 + dy[m]^2)
+  px  <- -dy[m] / len
+  py  <-  dx[m] / len
+  # calculate the end points of each dam line dependent on max_damwidth, with the selected
+  # channel cell in the middle of the dam.
+  half_width <- max_damwidth * 0.5
+  
+  x1 <- df$x - px * half_width
+  y1 <- df$y - py * half_width
+  
+  x2 <- df$x + px * half_width
+  y2 <- df$y + py * half_width
+  
+  # count number of dam locations
+  n <- nrow(df)
+  # correctly format dam coordinates for terra vectorization
+  coords <- cbind(object = rep(seq_len(n), each = 2), part = 1,
+                  x = c(rbind(x1, x2)), y = c(rbind(y1, y2)))
+  # create spatvectors of the dam locations to be used in pcr script
+  lines <- vect(coords, type = "lines", crs = crs(dem))
+  # intersect lines with study area
+  lines <- disagg(terra::intersect(lines, zones))
+  # set NBS ID of lines to 30 for use in pcr script
+  lines$NBS_ID <- 30
+  return(lines)
+}
 
 #' Rasterize NBS measures
 #' 
@@ -59,6 +126,7 @@ load_NBS_files <- function(folder_path){
 rasterize_NBS_measures <- function(vectors = NULL,
                                    resolution = 5, 
                                    swale_spacing = NULL,
+                                   crossdam_spacing = NULL,
                                    graft_spacing = NULL,
                                    scen_num = NULL,
                                    scen_name = NULL){
@@ -85,7 +153,6 @@ rasterize_NBS_measures <- function(vectors = NULL,
   for (i in seq_along(rasters)) {
   nbs_num <- unique(rasters[[i]]$NBS_ID)
   
-  
   # can use same apporach for both LE
   if (nbs_num %in% c(17, 19)) {
     if (nbs_num == 17) {
@@ -93,13 +160,14 @@ rasterize_NBS_measures <- function(vectors = NULL,
     } else {
       spacing <- graft_spacing
       # save the raster as additional map for the workflow
-      writeRaster(rasters[[i]], paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, "_terrace.tif"))
+      writeRaster(rasters[[i]], paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, "_terrace.tif"),
+                  overwrite = TRUE)
       
     }
     
-  dem_nbs <- terra::resample(dem, rasters[[i]])
+  dem_nbs <- terra::resample(dem, rasters[[i]]) # Unused?
   
-  # make contour lines base don the dem in the polygons
+  # make contour lines based on the dem in the polygons
   blocks_poly <- vectors[[i]]
   dem_b       <- mask(crop(dem, blocks_poly), blocks_poly)
   # spacing is based on user defined vertical distance
@@ -114,7 +182,18 @@ rasterize_NBS_measures <- function(vectors = NULL,
   # replace polygon raster
   rasters[[i]] <- line_rast
   }
- 
+  
+  if (30 %in% nbs_num){
+    
+    # draw checkdams
+    checkdam_lines <- draw_checkdams(dem, vectors[[i]], spacing = crossdam_spacing)
+    # rasterize
+    line_rast <- terra::rasterize(checkdam_lines, rasters[[i]], field = "NBS_ID", 
+                                  touches = TRUE, background = NA)
+    # replace polygon raster
+    rasters[[i]] <- line_rast
+  }
+  
   }
   
   # add mask raster to list at the end. This will make sure the entire geul catchment is covered.
@@ -133,9 +212,8 @@ rasterize_NBS_measures <- function(vectors = NULL,
   combined_clipped <- mask(combined, mask)
   
   # save the final raster
-  writeRaster(combined_clipped, paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, ".tif"))
-  
-  
+  writeRaster(combined_clipped,
+              overwrite = TRUE, paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, ".tif"))
 }
 
 
@@ -153,7 +231,8 @@ final_raster <- rasterize_NBS_measures(vectors = vectorlist,
                                        scen_num = 141,
                                        scen_name = "test",
                                        swale_spacing = 5,
-                                       graft_spacing = 10)
+                                       graft_spacing = 10,
+                                       crossdam_spacing = 5)
 
 # store final maps directly in the correct ./spatial_data_folder
 # alternative path: "E:/Work/WUR/LandEX/GIS/Rasters/Pesakerdal_Snelweg_2.tif"
