@@ -8,7 +8,7 @@
 binding
 
 # load maps
-landuse = landuse_NBS30_test.map;
+landuse = landuse.map;
 lddir = ldd.map;
 dem = dem.map;
 chandepth = chandepth.map;  # depth of channels
@@ -25,8 +25,8 @@ min_height = ${2};
 # single nbs (1) or scenario with multiple measures (0)? 
 single = ${3};
 
-culvert_depth = 0.15;
-culvert_man   = 0.9;
+culvert_depth = ${4};
+culvert_man   = ${5};
 
 initial
 
