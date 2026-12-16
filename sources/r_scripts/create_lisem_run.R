@@ -603,7 +603,7 @@ create_lisem_run <- function(
 
       }    
       
-      # dwarsdammen - 30
+      # checkdams - 30
      if (n == 30) {
        
        # set condition to true to enable flow barriers in runfile
@@ -613,18 +613,23 @@ create_lisem_run <- function(
         prop <- nbs_prop %>%
           filter(lu_nr == n)
         
-        flowbarrier_maxheight  <- filter(prop, property == "crossdam_maxheight")$value 
+        flowbarrier_maxheight  <- filter(prop, property == "checkdam_maxheight")$value 
         # [m] give the maximum height that flow barriers will have
         
-        flowbarrier_minheight  <- filter(prop, property == "crossdam_minheight")$value 
+        flowbarrier_minheight  <- filter(prop, property == "checkdam_minheight")$value 
         # [m] give the minimum height that flow barriers will have
+        
+        channel_depth <- filter(prop, property == "cd_channel_depth")$value
+          
+        channel_manning <- filter(prop, property == "cd_channel_manning")$value
         
         # adjust pcraster script if this is a scenario of single nbs simulation
         if(single_nbs == TRUE) single <- 1 else single = 0
         
         # add flood dams to dem with pcraster script
         pcr_script(
-          script = paste0("cross_dams.mod ", flowbarrier_maxheight, " ", flowbarrier_minheight, " ", single),
+          script = paste0("checkdams.mod ", flowbarrier_maxheight, " ", flowbarrier_minheight, " ", single, 
+                          " ", channel_depth, " ", channel_manning),
           script_dir = "sources/pcr_scripts",
           work_dir = subdir)
         
