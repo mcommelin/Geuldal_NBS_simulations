@@ -122,12 +122,14 @@ draw_checkdams <- function(dem, zones, min_flowacc = 500, spacing = 5, max_damwi
 #'
 #' @examples ...
 
+# TODO we get many 'spacing' pars now in the function, maybe move to a csv table with NBS properties?
 
 rasterize_NBS_measures <- function(vectors = NULL,
                                    resolution = 5, 
                                    swale_spacing = NULL,
                                    crossdam_spacing = NULL,
                                    graft_spacing = NULL,
+                                   infilstrip_spacing = NULL,
                                    scen_num = NULL,
                                    scen_name = NULL){
   
@@ -154,15 +156,17 @@ rasterize_NBS_measures <- function(vectors = NULL,
   nbs_num <- unique(rasters[[i]]$NBS_ID)
   
   # can use same apporach for both LE
-  if (nbs_num %in% c(17, 19)) {
+  if (nbs_num %in% c(17, 19, 20)) {
     if (nbs_num == 17) {
       spacing <- swale_spacing
-    } else {
+    } else if (nbs_num == 17) {
       spacing <- graft_spacing
       # save the raster as additional map for the workflow
       writeRaster(rasters[[i]], paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, "_terrace.tif"),
                   overwrite = TRUE)
       
+    } else {
+      spacing <- infilstrip_spacing
     }
     
   dem_nbs <- terra::resample(dem, rasters[[i]]) # Unused?
@@ -228,10 +232,11 @@ folder_path <- "data/data_landex/Bocholtz_Middenweg_2/"
 vectorlist <- load_NBS_files(folder_path)
 final_raster <- rasterize_NBS_measures(vectors = vectorlist,
                                        resolution = 5,
-                                       scen_num = 141,
-                                       scen_name = "test",
-                                       swale_spacing = 5,
+                                       scen_num = 122,
+                                       scen_name = "Bocholtz_Middenweg2",
+                                       swale_spacing = 10,
                                        graft_spacing = 10,
+                                       infilstrip_spacing = 10,
                                        crossdam_spacing = 5)
 
 # store final maps directly in the correct ./spatial_data_folder
