@@ -378,15 +378,15 @@ source("sources/r_scripts/source_to_base_maps.R")
 # scen_num: > 100, the number of the scenario
 # lu_classes: "wrl" or "def"
 # res: 5, 10 or 20.
-load_scenario_maps(scen_num = 101,
+load_scenario_maps(scen_num = 120,
                    lu_classes = "def",
-                   res = 10)
+                   res = 5)
 
 # update your subcatchment database with the NBS scenario maps
 # the function will find any NBS maps in the base dataset and include them in 
 # the subcatchments.
 points_id <- c(52)# use if you want to change catchment
-reso <- c(10)
+reso <- c(5)
 
 # load the function for subcatchment preparation
 source("sources/r_scripts/create_subcatch_db.R")
@@ -410,13 +410,13 @@ source("sources/r_scripts/create_lisem_run.R")
 # possible to change this to the loop as in section 3.2 then multiple scenarios
 # and catchments can be produced fast.
 create_lisem_run(
-  resolution = 10,
+  resolution = 5,
   catch_num = 52,
   swatre_file = swatre_nbs_file,
   run_type = "base",
   con_type = "landex1",
   do_runfile = T,
-  NBS_num = 122,
+  NBS_num = 120,
   cpu_cores = 8
 )
 
