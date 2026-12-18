@@ -200,6 +200,8 @@ rasterize_NBS_measures <- function(vectors = NULL,
   
   }
   
+  # give mask 0 value for correct maps for workflow
+  mask[mask == 1] <- 0
   # add mask raster to list at the end. This will make sure the entire geul catchment is covered.
   rasters <- c(rasters, list(mask))
   
@@ -213,7 +215,7 @@ rasterize_NBS_measures <- function(vectors = NULL,
     }
   }
   # clip the combined raster to the mask
-  combined_clipped <- mask(combined, mask)
+    combined_clipped <- mask(combined, mask)
   
   # save the final raster
   writeRaster(combined_clipped,
