@@ -407,6 +407,8 @@ create_lisem_run <- function(
       mat <- as.matrix(map)
       # find unique values
       nums <- unique(mat)
+      # substract 1000 is needed to correct for graften effect
+      nums <- unique(ifelse(nums > 1000, nums - 1000, nums))
       nums <- c(nums[!is.nan(nums)])
       
       # save the scenario map as landuse map
