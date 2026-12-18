@@ -159,7 +159,7 @@ rasterize_NBS_measures <- function(vectors = NULL,
   if (nbs_num %in% c(17, 19, 20)) {
     if (nbs_num == 17) {
       spacing <- swale_spacing
-    } else if (nbs_num == 17) {
+    } else if (nbs_num == 19) {
       spacing <- graft_spacing
       # save the raster as additional map for the workflow
       writeRaster(rasters[[i]], paste0("spatial_data/NBS_maps/scenarios/", scen_num, "_", scen_name, "_terrace.tif"),
@@ -226,14 +226,14 @@ rasterize_NBS_measures <- function(vectors = NULL,
 
 # function to load NBS shapefiles and add to list sorted by priority
 #example path: "E:/Work/WUR/LandEX/GIS/Pesakerdal_Snelweg_2"
-folder_path <- "data/data_landex/Bocholtz_Middenweg_2/"
+folder_path <- "data/data_landex/Pesaken_Middenweg_1/"
 
 # run the functions to make everything
 vectorlist <- load_NBS_files(folder_path)
 final_raster <- rasterize_NBS_measures(vectors = vectorlist,
                                        resolution = 5,
-                                       scen_num = 122,
-                                       scen_name = "Bocholtz_Middenweg2",
+                                       scen_num = 120,
+                                       scen_name = "Pesaken_Middenweg",
                                        swale_spacing = 10,
                                        graft_spacing = 10,
                                        infilstrip_spacing = 10,
